@@ -4,7 +4,7 @@
 
 **Scope:** Repository and connected GitHub, Supabase, Sentry, and Vercel integrations; public site at GitHub Pages; unauthenticated desktop and mobile inspection.
 
-**Status:** V7 implementation is underway on local branch `codex/v7-ecosystem`. A local stored-XSS mitigation pass and regression checks are implemented. The production database was not changed; the P0 public data-access and whole-row write paths remain open pending a recoverable backup and a compatible server API. Authenticated workflows and the database cutover remain unverified.
+**Status:** V7 implementation is underway on local branch `codex/v7-ecosystem`. A local stored-XSS mitigation pass and an isolated Vite/React migration preview are implemented. The production database was not changed; the P0 public data-access and whole-row write paths remain open pending a recoverable backup and a compatible server API. Authenticated workflows and the database cutover remain unverified.
 
 ## 1. Overall website health
 
@@ -34,6 +34,8 @@ The most urgent work is to remove all browser access to the shared row and bulk 
 - Added dependency-free `security-utils.js` with tested HTML escaping, image URL validation and JavaScript-string-to-HTML-attribute encoding. `index.html` loads it before the current app script.
 - Updated data-driven profile/directory, marketplace, shop, cart, receipt/history, lesson/quiz, staff account selectors, announcement, notification, patch-note and speech-voice rendering. Directory row actions now use a delegated click listener and a data attribute; profile/account/marketplace/notification IDs no longer enter those handlers as raw interpolated strings.
 - Added `tests/security-rendering.test.cjs`. `node --test tests/security-rendering.test.cjs` passed 8 tests, including isolated malicious account/shop rendering and parsing every nonempty inline script. `git diff --check` passed.
+- Added `frontend/` as a separate Vite 8, React 19, and TypeScript 7 preview. It has a responsive workspace shell, a versioned local theme preference, and all 12 approved themes. Five tests cover theme fallback/storage and palette contrast; lint and type-checked production build pass. The built preview is 72.53 kB gzipped JavaScript plus 4.00 kB gzipped CSS. The root legacy page remains the deployment entry point and is not imported by the new app.
+- The React preview does not sign users in or fetch account data. Its section links hand off to the current portal. It is an architecture/design foundation, not a feature-parity migration or production replacement.
 - The browser preview of the local file was blocked by the computer-use URL policy. The policy prohibited switching to another browser route to reach the same local page. Therefore visual desktop/mobile, authenticated workflows, and click behavior are not marked verified.
 - These changes are local to the branch and have not been deployed. They do not close S-01/S-02 or make account, balance, permission, or score data authoritative.
 
