@@ -892,11 +892,11 @@ body.ft-app-authenticated #ftFeedbackFloatingButton{display:block}
 <div class="card-title" style="justify-content: center; margin-bottom: 1rem;">Sign In to Faraday Tech</div>
 <form onsubmit="handleLogin(event)" style="text-align: left;">
 <div class="form-group">
-<label>Student Username / 10-Digit Account ID</label>
-<input class="form-control" id="loginId" maxlength="10" placeholder="Enter your student username" required="" type="text"/>
+<label for="loginId">Student Username / 10-Digit Account ID</label>
+<input autocomplete="username" class="form-control" id="loginId" maxlength="10" placeholder="Enter your student username" required="" type="text"/>
 </div>
 <div class="form-group">
-<label>Password</label>
+<label for="loginPass">Password</label>
 <input autocomplete="current-password" class="form-control" id="loginPass" placeholder="Enter your password" required="" type="password"/>
 </div><div class="form-group" id="loginSpecialCodeGroup"><label for="loginSpecialCode">Teacher / Web Developer special code <small>(required only for privileged accounts)</small></label><input autocomplete="off" class="form-control" id="loginSpecialCode" maxlength="128" placeholder="Leave blank for student accounts" type="password"/></div>
 <div class="form-group" style="margin:.4rem 0 .75rem;display:flex;align-items:flex-start;gap:.55rem;text-align:left;">
@@ -1465,6 +1465,7 @@ body.ft-app-authenticated #ftFeedbackFloatingButton{display:block}
 </form>
 </div>
 </div>
+<script src="./security-utils.js"></script>
 <script>
         const SUPABASE_URL = 'https://sujpdopplexaxgnizvil.supabase.co';
         const SUPABASE_KEY = 'sb_publishable__srdeSwL95qHFZLfO2N3WQ_WJSNcB58';
@@ -2720,7 +2721,7 @@ async function saveNickname() {
                 const images = Array.isArray(note.images) ? note.images : [];
                 const imageGallery = images.length ? `<div class="ft-patch-note-gallery">${images.map((image,index) => {
                     const imageUrl = String(image?.url || '');
-                    if (!/^https:\/\//i.test(imageUrl)) return '';
+                    if (!safeImageUrl(imageUrl) || !/^https:\/\//i.test(imageUrl)) return '';
                     const alt = escapeHtml(image?.alt || `${releaseTitle} image ${index+1}`);
                     return `<a href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(imageUrl)}" alt="${alt}" loading="lazy"></a>`;
                 }).join('')}</div>` : '';
@@ -2731,7 +2732,7 @@ async function saveNickname() {
                     <p style="white-space:pre-wrap;margin-top:.5rem;">${escapeHtml(note.contents || '')}</p>
                     ${imageGallery}
                     ${isGitHub && note.commitUrl ? `<a class="btn btn-sm btn-warning" href="${escapeHtml(note.commitUrl)}" target="_blank" rel="noopener noreferrer">View commit ${escapeHtml(String(note.commitSha||'').slice(0,7))}</a>` : ''}
-                    ${!isGitHub && currentUser && currentUser.isWebDeveloper ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.65rem"><button class="btn btn-sm" onclick="editPatchNote('${escapeHtml(note.id)}')">Edit</button> <button class="btn btn-danger btn-sm" onclick="deletePatchNote('${escapeHtml(note.id)}')">Delete</button></div>` : ''}
+                    ${!isGitHub && currentUser && currentUser.isWebDeveloper ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.65rem"><button class="btn btn-sm" onclick="editPatchNote(${jsStringArgument(note.id)})">Edit</button> <button class="btn btn-danger btn-sm" onclick="deletePatchNote(${jsStringArgument(note.id)})">Delete</button></div>` : ''}
                 </article>`;
             }).join('');
             const empty = '<p style="color:var(--text-muted);">No patch notes have been published yet.</p>';
@@ -2740,7 +2741,9 @@ async function saveNickname() {
             if (body) body.innerHTML = rendered;
             if (list) list.innerHTML = rendered;
         }
-        function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+        function escapeHtml(value) { return window.FaradaySecurity.escapeHtml(value); }
+        function safeImageUrl(value) { return window.FaradaySecurity.safeImageUrl(value); }
+        function jsStringArgument(value) { return window.FaradaySecurity.jsStringArgument(value); }
         function getPatchNoteExistingImages() {
             const form = document.getElementById('patchNotesForm');
             try { return JSON.parse(form?.dataset.existingImages || '[]').filter(image => image && image.path && image.url); }
@@ -2760,7 +2763,7 @@ async function saveNickname() {
             if (!host) return;
             revokePatchNotePreviewUrls();
             const existing = getPatchNoteExistingImages();
-            const oldHtml = existing.map((image,index) => `<div class="ft-patch-image-preview-item"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt || 'Attached patch note image')}"><small>Published image ${index+1}</small><button type="button" class="btn btn-danger btn-sm" onclick="removeExistingPatchImage(${index})">Remove</button></div>`).join('');
+            const oldHtml = existing.map((image,index) => { const imageUrl = safeImageUrl(image.url); return imageUrl ? `<div class="ft-patch-image-preview-item"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(image.alt || 'Attached patch note image')}"><small>Published image ${index+1}</small><button type="button" class="btn btn-danger btn-sm" onclick="removeExistingPatchImage(${index})">Remove</button></div>` : ''; }).join('');
             const newHtml = patchNoteSelectedFiles.map((file,index) => {
                 const url = URL.createObjectURL(file); patchNotePreviewUrls.push(url);
                 return `<div class="ft-patch-image-preview-item"><img src="${url}" alt="${escapeHtml(file.name)}"><small>${escapeHtml(file.name)}</small><button type="button" class="btn btn-danger btn-sm" onclick="removeSelectedPatchImage(${index})">Remove</button></div>`;
@@ -3273,11 +3276,11 @@ async function saveNickname() {
             } else {
                 lessonsContainer.innerHTML = LESSONS_DATA.map(lesson => `
                     <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--border);">
-                        <h4 style="color: var(--accent); margin-bottom: 0.25rem;">${lesson.title}</h4>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">By ${lesson.author} on ${lesson.date}</p>
-                        <p style="font-size: 0.95rem; white-space: pre-wrap; line-height: 1.5; margin-bottom: 0.75rem;">${lesson.content}</p>
+                        <h4 style="color: var(--accent); margin-bottom: 0.25rem;">${escapeHtml(lesson.title)}</h4>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">By ${escapeHtml(lesson.author)} on ${escapeHtml(lesson.date)}</p>
+                        <p style="font-size: 0.95rem; white-space: pre-wrap; line-height: 1.5; margin-bottom: 0.75rem;">${escapeHtml(lesson.content)}</p>
                         ${lesson.videoUrl ? `
-                            <button class="btn btn-warning btn-sm" data-video-url="${escapeHtml(lesson.videoUrl)}" data-video-title="${escapeHtml(lesson.title)}" onclick="loadVideoFromButton(this)">▶ Watch Video</button>
+                            <button class="btn btn-warning btn-sm" data-video-url="${escapeHtml(safeImageUrl(lesson.videoUrl) || '')}" data-video-title="${escapeHtml(lesson.title)}" onclick="loadVideoFromButton(this)">▶ Watch Video</button>
                         ` : ''}
                     </div>
                 `).join('');
@@ -3292,8 +3295,8 @@ async function saveNickname() {
                     return `
                         <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--border);">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                                <h4 style="color: var(--accent); font-size: 1rem;">${quiz.title || 'Class Quiz'} (${quiz.questions.length} Qs)</h4>
-                                <span style="background: rgba(34,197,94,0.15); color: var(--success); padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">+${quiz.reward} F / correct</span>
+                            <h4 style="color: var(--accent); font-size: 1rem;">${escapeHtml(quiz.title || 'Class Quiz')} (${quiz.questions.length} Qs)</h4>
+                                <span style="background: rgba(34,197,94,0.15); color: var(--success); padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">+${Number(quiz.reward) || 0} F / correct</span>
                             </div>
                             ${isCompleted ? `
                                 <p style="color: var(--success); font-size: 0.9rem; font-weight: bold; margin-top: 0.5rem;"> Quiz completed & Farads reward claimed!</p>
@@ -3301,14 +3304,14 @@ async function saveNickname() {
                                 <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
                                     ${quiz.questions.map((q, qIdx) => `
                                         <div style="background: var(--bg-card); padding: 0.75rem; border-radius: 6px;">
-                                            <p style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem;">${qIdx + 1}. ${q.question}</p>
+                                            <p style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem;">${qIdx + 1}. ${escapeHtml(q.question)}</p>
                                             ${q.type === 'written' ? `
-                                                <input type="text" id="quiz_${quiz.id}_written_${qIdx}" class="form-control" style="padding: 0.4rem; font-size: 0.85rem;" placeholder="Type your answer here...">
+                                                <input type="text" id="quiz_${escapeHtml(quiz.id)}_written_${qIdx}" class="form-control" style="padding: 0.4rem; font-size: 0.85rem;" placeholder="Type your answer here...">
                                             ` : `
                                                 <div style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem;">
                                                     ${q.options.map((opt, optIdx) => `
                                                         <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                                            <input type="radio" name="quiz_${quiz.id}_q_${qIdx}" value="${optIdx}"> ${opt}
+                                                    <input type="radio" name="quiz_${escapeHtml(quiz.id)}_q_${qIdx}" value="${optIdx}"> ${escapeHtml(opt)}
                                                         </label>
                                                     `).join('')}
                                                 </div>
@@ -3316,7 +3319,7 @@ async function saveNickname() {
                                         </div>
                                     `).join('')}
                                 </div>
-                                <button class="btn btn-sm" onclick="submitQuizAnswer(${quiz.id})">Submit Quiz Answers</button>
+                                <button class="btn btn-sm" onclick="submitQuizAnswer(${jsStringArgument(quiz.id)})">Submit Quiz Answers</button>
                             `}
                         </div>
                     `;
@@ -3341,7 +3344,7 @@ async function saveNickname() {
             const select = document.getElementById('newItemCategorySelect');
             if (!select) return;
             select.innerHTML = SHOP_CATEGORIES
-                .map((cat, idx) => `<option value="${idx}">${cat.title}</option>`)
+                .map((cat, idx) => `<option value="${idx}">${escapeHtml(cat.title)}</option>`)
                 .join('');
         }
 
@@ -4010,7 +4013,10 @@ async function saveNickname() {
             const avatarContainer = document.getElementById('profileAvatarContainer');
             const removeBtn = document.getElementById('removeAvatarBtn');
             if (currentUser.avatar) {
-                avatarContainer.innerHTML = `<img src="${currentUser.avatar}" class="profile-avatar-preview" alt="Avatar">`;
+                const avatarUrl = safeImageUrl(currentUser.avatar);
+                avatarContainer.innerHTML = avatarUrl
+                    ? `<img src="${escapeHtml(avatarUrl)}" class="profile-avatar-preview" alt="Avatar">`
+                    : `<div class="profile-avatar-preview" id="avatarPreviewText"></div>`;
                 if (removeBtn) removeBtn.classList.remove('hidden');
             } else {
                 avatarContainer.innerHTML = `<div class="profile-avatar-preview" id="avatarPreviewText"></div>`;
@@ -4050,9 +4056,9 @@ async function saveNickname() {
             const mine = document.getElementById('myMarketListings');
             if (list) list.innerHTML = MARKET_LISTINGS.filter(x => x.status === 'active').map(x => {
                 const seller = ACCOUNTS_DATA.find(a => a.id === x.sellerId);
-                return `<div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.6rem"><strong>${escapeHtml(x.itemName)}</strong><div style="font-size:.82rem;color:var(--text-muted)">Seller: ${escapeHtml(seller ? getDisplayName(seller) : 'Former account')} · Current value: ${Number(x.price).toFixed(0)} FARADS</div>${x.sellerId !== currentUser.id ? `<button class="btn btn-sm" style="margin-top:.5rem" onclick="buyMarketListing('${x.id}')">Buy item</button>` : '<small>Your listing</small>'}</div>`;
+                return `<div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.6rem"><strong>${escapeHtml(x.itemName)}</strong><div style="font-size:.82rem;color:var(--text-muted)">Seller: ${escapeHtml(seller ? getDisplayName(seller) : 'Former account')} · Current value: ${Number(x.price).toFixed(0)} FARADS</div>${x.sellerId !== currentUser.id ? `<button class="btn btn-sm" style="margin-top:.5rem" onclick="buyMarketListing(${jsStringArgument(x.id)})">Buy item</button>` : '<small>Your listing</small>'}</div>`;
             }).join('') || '<p style="color:var(--text-muted)">No items listed for sale.</p>';
-            if (mine) mine.innerHTML = MARKET_LISTINGS.filter(x => x.sellerId === currentUser.id && x.status === 'active').map(x => `<div style="padding:.5rem;border-bottom:1px solid var(--border)">${escapeHtml(x.itemName)} · ${Number(x.price).toFixed(0)} F <button class="btn btn-danger btn-sm" onclick="cancelMarketListing('${x.id}')">Remove listing</button></div>`).join('') || '<p style="color:var(--text-muted)">You have no active listings.</p>';
+            if (mine) mine.innerHTML = MARKET_LISTINGS.filter(x => x.sellerId === currentUser.id && x.status === 'active').map(x => `<div style="padding:.5rem;border-bottom:1px solid var(--border)">${escapeHtml(x.itemName)} · ${Number(x.price).toFixed(0)} F <button class="btn btn-danger btn-sm" onclick="cancelMarketListing(${jsStringArgument(x.id)})">Remove listing</button></div>`).join('') || '<p style="color:var(--text-muted)">You have no active listings.</p>';
             renderUserCollection();
         }
 
@@ -4116,7 +4122,7 @@ async function saveNickname() {
                 const suspended = SUSPENDED_ACCOUNTS.some(b => String(b.id) === String(a.id));
                 const protectedAccount = String(a.id) === String(currentUser.id);
                 const status = banned ? 'Banned' : suspended ? 'Suspended' : 'Active';
-                return `<tr><td>${escapeHtml(getDisplayName(a))}<br><small>${escapeHtml(a.id)}</small></td><td>${escapeHtml(a.isWebDeveloper ? 'Web Developer' : a.isAdmin ? 'Teacher / Admin' : 'Student')}</td><td>${status}</td><td>${protectedAccount ? 'Current account' : `<button class="btn btn-sm ${banned?'':'btn-warning'}" onclick="toggleAccountBan('${a.id}')">${banned?'Unban':'Ban'}</button> <button class="btn btn-sm" onclick="toggleAccountSuspend('${a.id}')">${suspended?'Unsuspend':'Suspend'}</button> <button class="btn btn-danger btn-sm" onclick="removeAccount('${a.id}')">Remove</button>`}</td></tr>`;
+                return `<tr><td>${escapeHtml(getDisplayName(a))}<br><small>${escapeHtml(a.id)}</small></td><td>${escapeHtml(a.isWebDeveloper ? 'Web Developer' : a.isAdmin ? 'Teacher / Admin' : 'Student')}</td><td>${status}</td><td>${protectedAccount ? 'Current account' : `<button class="btn btn-sm ${banned?'':'btn-warning'}" onclick="toggleAccountBan(${jsStringArgument(a.id)})">${banned?'Unban':'Ban'}</button> <button class="btn btn-sm" onclick="toggleAccountSuspend(${jsStringArgument(a.id)})">${suspended?'Unsuspend':'Suspend'}</button> <button class="btn btn-danger btn-sm" onclick="removeAccount(${jsStringArgument(a.id)})">Remove</button>`}</td></tr>`;
             }).join('')}</tbody></table></div>`;
         }
 
@@ -4451,7 +4457,7 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
             if (!select) return;
             select.innerHTML = ACCOUNTS_DATA
                 .filter(acc => acc.id !== currentUser?.id)
-                .map(acc => `<option value="${acc.id}">${getDisplayName(acc)} (${acc.id})</option>`)
+                .map(acc => `<option value="${escapeHtml(acc.id)}">${escapeHtml(getDisplayName(acc))} (${escapeHtml(acc.id)})</option>`)
                 .join('');
         }
 
@@ -4506,7 +4512,9 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                             if (item.price > item.basePrice) trendBadge = `<span style="color: var(--success); font-size: 0.75rem; margin-left: 4px;">▲</span>`;
                             else if (item.price < item.basePrice) trendBadge = `<span style="color: var(--danger); font-size: 0.75rem; margin-left: 4px;">▼</span>`;
                         }
-                        const reqCount = item.requestedBy ? item.requestedBy.length : 0;
+                        const reqCount = Array.isArray(item.requestedBy) ? item.requestedBy.length : 0;
+                        const safeItemImageUrl = escapeHtml(safeImageUrl(item.imageUrl));
+                        const itemPrice = Number(item.price) || 0;
 
                         return `
                             <div class="shop-item">
@@ -4514,19 +4522,19 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                                     <button class="btn btn-danger btn-sm" style="position: absolute; top: 8px; right: 8px; padding: 0.15rem 0.45rem; z-index: 2;" onclick="deleteShopItem(${catIdx}, ${itemIdx})" title="Remove Item"></button>
                                 ` : ''}
                                 <div class="item-placeholder">
-                                    ${item.imageUrl ? `<img src="${item.imageUrl}" alt="${item.name}">` : (item.icon || '')}
+                                    ${safeItemImageUrl ? `<img src="${safeItemImageUrl}" alt="${escapeHtml(item.name)}">` : escapeHtml(item.icon || '')}
                                 </div>
-                                <div class="item-name">${item.name}</div>
+                                <div class="item-name">${escapeHtml(item.name)}</div>
                                 ${shopEditMode && currentUser?.isAdmin ? `
                                     <div style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
-                                        <input type="number" step="any" class="form-control" style="padding: 0.3rem; font-size: 0.85rem; width: 90px;" value="${item.price}" onchange="updateShopItemPrice(${catIdx}, ${itemIdx}, this.value)">
+                                        <input type="number" step="any" class="form-control" style="padding: 0.3rem; font-size: 0.85rem; width: 90px;" value="${itemPrice}" onchange="updateShopItemPrice(${catIdx}, ${itemIdx}, this.value)">
                                         <span style="font-size: 0.75rem; color: var(--accent);">F</span>
                                     </div>
                                     <div style="margin-bottom: 0.75rem;">
-                                        <input type="text" class="form-control" style="padding: 0.3rem; font-size: 0.8rem;" placeholder="Image URL" value="${item.imageUrl || ''}" onchange="updateShopItemImageUrl(${catIdx}, ${itemIdx}, this.value)">
+                                        <input type="text" class="form-control" style="padding: 0.3rem; font-size: 0.8rem;" placeholder="Image URL" value="${escapeHtml(safeImageUrl(item.imageUrl))}" onchange="updateShopItemImageUrl(${catIdx}, ${itemIdx}, this.value)">
                                     </div>
                                 ` : `
-                                    <div class="item-price">${item.price} FARADS ${trendBadge}</div>
+                                    <div class="item-price">${itemPrice} FARADS ${trendBadge}</div>
                                 `}
                                 ${isShowcase ? `
                                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">
@@ -4538,7 +4546,7 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                                         <button class="btn btn-warning btn-sm" onclick="requestShowcaseItemAuction(${itemIdx})"> Request Auction</button>
                                     `}
                                 ` : `
-                                    <button class="btn" onclick="addToCart(${item.id})">Add to Cart</button>
+                                    <button class="btn" onclick="addToCart(${jsStringArgument(item.id)})">Add to Cart</button>
                                 `}
                             </div>
                         `;
@@ -4547,10 +4555,10 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                 return `
                     <div style="margin-bottom: 2rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <h3 style="color: var(--accent); margin-bottom: 0.25rem;">${cat.title}</h3>
+                            <h3 style="color: var(--accent); margin-bottom: 0.25rem;">${escapeHtml(cat.title)}</h3>
                             ${shopEditMode && currentUser?.isAdmin && !isShowcase ? `<button class="btn btn-danger btn-sm" onclick="deleteShopCategory(${catIdx})">Delete Category</button>` : ''}
                         </div>
-                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; font-style: italic;">"${cat.description}"</p>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; font-style: italic;">"${escapeHtml(cat.description)}"</p>
                         <div class="shop-grid">
                             ${itemsHtml}
                         </div>
@@ -4599,12 +4607,12 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                 return `
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.9rem;">
                         <div>
-                            <div>${item.name}</div>
-                            <div style="color: var(--text-muted);">${item.price} x ${cart[id]} = ${subtotal} FARADS</div>
+                            <div>${escapeHtml(item.name)}</div>
+                            <div style="color: var(--text-muted);">${Number(item.price) || 0} x ${Number(cart[id]) || 0} = ${Number(subtotal) || 0} FARADS</div>
                         </div>
                         <div>
-                            <button class="btn" style="padding: 0.1rem 0.4rem;" onclick="addToCart(${item.id})">+</button>
-                            <button class="btn btn-danger" style="padding: 0.1rem 0.4rem;" onclick="removeFromCart(${item.id})">-</button>
+                            <button class="btn" style="padding: 0.1rem 0.4rem;" onclick="addToCart(${jsStringArgument(item.id)})">+</button>
+                            <button class="btn btn-danger" style="padding: 0.1rem 0.4rem;" onclick="removeFromCart(${jsStringArgument(item.id)})">-</button>
                         </div>
                     </div>
                 `;
@@ -4636,12 +4644,12 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
                 <div class="receipt-box">
                     <strong>=== FARADAY TECH STORE RECEIPT ===</strong><br>
                     Date: ${dateStr}<br>
-                    Buyer: ${getDisplayName(currentUser)}<br>
+                    Buyer: ${escapeHtml(getDisplayName(currentUser))}<br>
                     -----------------------------------<br>
             `;
             Object.keys(cart).forEach(id => {
                 const item = allShopItems.find(i => i.id == id);
-                if (item) receiptHtml += `${item.name} x${cart[id]} : ${item.price * cart[id]} F<br>`;
+                if (item) receiptHtml += `${escapeHtml(item.name)} x${Number(cart[id]) || 0} : ${(Number(item.price) || 0) * (Number(cart[id]) || 0)} F<br>`;
             });
             receiptHtml += `
                     -----------------------------------<br>
@@ -4679,8 +4687,8 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
 
             container.innerHTML = currentUser.history.map((order, idx) => `
                 <div class="receipt-box" style="margin-bottom: 0.75rem;">
-                    <strong>Receipt #${idx + 1} - ${order.date}</strong><br>
-                    Total Paid: ${order.total} FARADS
+                    <strong>Receipt #${idx + 1} - ${escapeHtml(order.date)}</strong><br>
+                    Total Paid: ${Number(order.total) || 0} FARADS
                 </div>
             `).join('');
         }
@@ -4691,7 +4699,7 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
             if (!depositSelect || !resetSelect) return;
             const studentOptions = ACCOUNTS_DATA
                 .filter(acc => !acc.isAdmin && !acc.isWebDeveloper && acc.role !== 'teacher' && acc.role !== 'web_developer')
-                .map(acc => `<option value="${acc.id}">${getDisplayName(acc)} (${acc.id})</option>`)
+                .map(acc => `<option value="${escapeHtml(acc.id)}">${escapeHtml(getDisplayName(acc))} (${escapeHtml(acc.id)})</option>`)
                 .join('');
             depositSelect.innerHTML = studentOptions;
             resetSelect.innerHTML = studentOptions;
@@ -4719,9 +4727,16 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
             const roleOf = a => a.isWebDeveloper || a.role==='web_developer' ? 'Web Developer' : (a.isAdmin || a.isTeacher || a.role==='teacher' || String(a.group).toLowerCase()==='admin' ? 'Teacher' : 'Student');
             const students=ACCOUNTS_DATA.filter(a=>roleOf(a)==='Student'),teachers=ACCOUNTS_DATA.filter(a=>roleOf(a)==='Teacher'),developers=ACCOUNTS_DATA.filter(a=>roleOf(a)==='Web Developer');
             const sortAlpha=(a,b)=>getDisplayName(a).localeCompare(getDisplayName(b));
-            const renderGroupTable=(title,list)=>{if(!list.length)return '';return `<h3 class="dir-section-title">${title} (${list.length})</h3><div class="table-responsive" style="margin-bottom:1.5rem"><table><thead><tr><th>Avatar</th><th>10-Digit ID</th><th>Name / Nickname</th><th>Gender</th><th>Balance</th><th>Role</th></tr></thead><tbody>${list.slice().sort(sortAlpha).map(acc=>{const priv=acc.privacy||{},isSelf=currentUser&&currentUser.id===acc.id,canSeeBalance=(currentUser&&(currentUser.isAdmin||currentUser.isWebDeveloper))||isSelf||!priv.hideBalance;const balanceText=canSeeBalance?`<strong>${Number(acc.balance||0).toLocaleString()}</strong> FARADS`:'<span style="color:var(--text-muted);font-style:italic">Private</span>';const avatarThumb=acc.avatar?`<img src="${acc.avatar}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:'';const gender=acc.gender||(['Male','Female'].includes(acc.group)?acc.group:'—');return `<tr class="clickable-row" onclick="openStudentProfileModal('${acc.id}')"><td>${avatarThumb}</td><td><code>${acc.id}</code></td><td><strong>${escapeHtml(getDisplayName(acc))}</strong> ${isSelf?'<span style="color:var(--accent);font-size:.8rem">(You)</span>':''}</td><td>${escapeHtml(gender)}</td><td>${balanceText}</td><td>${roleOf(acc)}</td></tr>`}).join('')}</tbody></table></div>`};
+            const renderGroupTable=(title,list)=>{if(!list.length)return '';return `<h3 class="dir-section-title">${escapeHtml(title)} (${list.length})</h3><div class="table-responsive" style="margin-bottom:1.5rem"><table><thead><tr><th>Avatar</th><th>10-Digit ID</th><th>Name / Nickname</th><th>Gender</th><th>Balance</th><th>Role</th></tr></thead><tbody>${list.slice().sort(sortAlpha).map(acc=>{const priv=acc.privacy||{},isSelf=currentUser&&currentUser.id===acc.id,canSeeBalance=(currentUser&&(currentUser.isAdmin||currentUser.isWebDeveloper))||isSelf||!priv.hideBalance;const balanceText=canSeeBalance?`<strong>${Number(acc.balance||0).toLocaleString()}</strong> FARADS`:'<span style="color:var(--text-muted);font-style:italic">Private</span>';const avatarUrl=safeImageUrl(acc.avatar);const avatarThumb=avatarUrl?`<img src="${escapeHtml(avatarUrl)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:'';const gender=acc.gender||(['Male','Female'].includes(acc.group)?acc.group:'—');return `<tr class="clickable-row" data-student-id="${escapeHtml(acc.id)}"><td>${avatarThumb}</td><td><code>${escapeHtml(acc.id)}</code></td><td><strong>${escapeHtml(getDisplayName(acc))}</strong> ${isSelf?'<span style="color:var(--accent);font-size:.8rem">(You)</span>':''}</td><td>${escapeHtml(gender)}</td><td>${balanceText}</td><td>${escapeHtml(roleOf(acc))}</td></tr>`}).join('')}</tbody></table></div>`};
             const males=students.filter(a=>(a.gender||a.group)==='Male'),females=students.filter(a=>(a.gender||a.group)==='Female'),other=students.filter(a=>!['Male','Female'].includes(a.gender||a.group));
             container.innerHTML=renderGroupTable('Teachers',teachers)+renderGroupTable('Web Developer',developers)+renderGroupTable('Male Students',males)+renderGroupTable('Female Students',females)+renderGroupTable('Other / Unspecified Gender',other);
+            if (!container.dataset.studentProfileActionsBound) {
+                container.addEventListener('click', event => {
+                    const row = event.target.closest('tr[data-student-id]');
+                    if (row && container.contains(row)) openStudentProfileModal(row.dataset.studentId);
+                });
+                container.dataset.studentProfileActionsBound = 'true';
+            }
         }
 
         
@@ -4748,19 +4763,20 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
             } else {
                 inventoryHtml = student.inventory.map(item => `
                     <div style="background: var(--bg-primary); padding: 0.4rem 0.6rem; border-radius: 4px; margin-bottom: 0.3rem; font-size: 0.85rem;">
-                        <strong>${item.item}</strong> (${item.paid} F) - ${item.date}
+                        <strong>${escapeHtml(item.item)}</strong> (${Number(item.paid) || 0} F) - ${escapeHtml(item.date)}
                     </div>
                 `).join('');
             }
 
-            const modalAvatar = student.avatar ? `<img src="${student.avatar}" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); margin-bottom: 0.75rem;">` : `<div style="font-size: 2.5rem; margin-bottom: 0.75rem;"></div>`;
+            const avatarUrl = safeImageUrl(student.avatar);
+            const modalAvatar = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); margin-bottom: 0.75rem;">` : `<div style="font-size: 2.5rem; margin-bottom: 0.75rem;"></div>`;
 
             document.getElementById('modalStudentBody').innerHTML = `
                 <div style="text-align: center;">${modalAvatar}</div>
                 <p><strong>Nickname:</strong> ${escapeHtml(getDisplayName(student))}</p>
-                <p style="margin-top: 0.4rem;"><strong>10-Digit ID:</strong> <code>${student.id}</code></p>
-                <p style="margin-top: 0.4rem;"><strong>Role / Gender:</strong> ${student.isAdmin ? 'Teacher' : student.group}</p>
-                <p style="margin-top: 0.4rem;"><strong>Available Balance:</strong> ${canSeeBalance ? `<span style="color: var(--accent); font-weight: bold;">${student.balance.toLocaleString()} FARADS</span>` : `<span style="color: var(--text-muted); font-style: italic;"> Private</span>`}</p>
+                <p style="margin-top: 0.4rem;"><strong>10-Digit ID:</strong> <code>${escapeHtml(student.id)}</code></p>
+                <p style="margin-top: 0.4rem;"><strong>Role / Gender:</strong> ${escapeHtml(student.isAdmin ? 'Teacher' : (student.group || student.gender || 'Student'))}</p>
+                <p style="margin-top: 0.4rem;"><strong>Available Balance:</strong> ${canSeeBalance ? `<span style="color: var(--accent); font-weight: bold;">${(Number(student.balance) || 0).toLocaleString()} FARADS</span>` : `<span style="color: var(--text-muted); font-style: italic;"> Private</span>`}</p>
 
                 <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.75rem;">
                     <h4 style="color: var(--accent); margin-bottom: 0.5rem;">Won Auction Items</h4>
@@ -4806,13 +4822,13 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
           document.getElementById('ftHubSummary').innerHTML=cards.map(c=>`<div class="ft-mini-card"><div class="ft-muted">${ftEsc(c[0])}</div><strong style="font-size:1.5rem">${c[1]}</strong></div>`).join('');
           document.getElementById('ftTransactionsList').innerHTML=myTx.length?`<div class="ft-table-wrap"><table class="ft-table"><thead><tr><th>Date</th><th>Type</th><th>Details</th><th>Amount</th><th>Status</th></tr></thead><tbody>${myTx.slice(0,100).map(t=>`<tr><td>${new Date(t.createdAt).toLocaleString()}</td><td>${ftEsc(t.type)}</td><td>${ftEsc(t.details)}</td><td>${Number(t.amount).toLocaleString()}</td><td>${ftEsc(t.status)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="ft-muted">No 5.1 transaction entries yet. New hub-recorded transactions will appear here.</p>';
           const announcements=FT_ANNOUNCEMENTS.filter(a=>!a.group||a.group===currentUser.group||isTeacher).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
-          document.getElementById('ftAnnouncementsList').innerHTML=announcements.length?announcements.map(a=>`<div class="ft-row">${a.pinned?'<span class="ft-pill">Pinned</span> ':''}<strong>${ftEsc(a.authorName)}</strong><div>${ftEsc(a.message)}</div><small class="ft-muted">${new Date(a.createdAt).toLocaleString()} · ${ftEsc(a.group||'All groups')}</small>${isTeacher?`<div class="ft-actions"><button class="btn btn-sm" onclick="ftTogglePin('${a.id}')">${a.pinned?'Unpin':'Pin'}</button><button class="btn btn-danger btn-sm" onclick="ftDeleteAnnouncement('${a.id}')">Delete</button></div>`:''}</div>`).join(''):'<p class="ft-muted">No announcements have been published.</p>';
+          document.getElementById('ftAnnouncementsList').innerHTML=announcements.length?announcements.map(a=>`<div class="ft-row">${a.pinned?'<span class="ft-pill">Pinned</span> ':''}<strong>${ftEsc(a.authorName)}</strong><div>${ftEsc(a.message)}</div><small class="ft-muted">${new Date(a.createdAt).toLocaleString()} · ${ftEsc(a.group||'All groups')}</small>${isTeacher?`<div class="ft-actions"><button class="btn btn-sm" onclick="ftTogglePin(${jsStringArgument(a.id)})">${a.pinned?'Unpin':'Pin'}</button><button class="btn btn-danger btn-sm" onclick="ftDeleteAnnouncement(${jsStringArgument(a.id)})">Delete</button></div>`:''}</div>`).join(''):'<p class="ft-muted">No announcements have been published.</p>';
           const chapters=FT_TUTORIALS[role], progress=FT_TUTORIAL_PROGRESS.find(p=>p.accountId===id&&p.role===role)||{completed:[]};
           document.getElementById('ftTutorialContent').innerHTML=`<p><strong>${progress.completed.length}/${chapters.length} chapters completed</strong> · ${Math.round(progress.completed.length/chapters.length*100)}%</p><div class="ft-table-wrap"><table class="ft-table"><tbody>${chapters.map((c,i)=>`<tr><td><label><input type="checkbox" ${progress.completed.includes(i)?'checked':''} onchange="ftSetChapter(${i},this.checked)"> ${ftEsc(c)}</label></td></tr>`).join('')}</tbody></table></div><button class="btn btn-sm" onclick="ftResetTutorial()">Reset my tutorial progress</button>`;
           if(isTeacher){const students=ACCOUNTS_DATA.filter(a=>!a.isAdmin&&!a.isWebDeveloper);document.getElementById('ftActivityContent').innerHTML=`<div class="ft-table-wrap"><table class="ft-table"><thead><tr><th>Student</th><th>Quiz completions</th><th>Recorded activity</th></tr></thead><tbody>${students.map(s=>`<tr><td>${ftEsc(getDisplayName(s))}<br><small>${ftEsc(s.id)}</small></td><td>${Array.isArray(s.completedQuizzes)?s.completedQuizzes.length:0}</td><td>${Array.isArray(s.history)?s.history.length:0}</td></tr>`).join('')}</tbody></table></div>`;}
         }
         let ftNotificationCache=[];
-        function ftRenderNotifications(){const list=document.getElementById('ftNotificationsList'),badge=document.getElementById('ftNotificationUnreadCount');if(!list||!badge)return;const unread=ftNotificationCache.filter(n=>!n.read_at).length;badge.textContent=unread+' unread';if(!ftNotificationCache.length){list.innerHTML='<p class="ft-muted">No notifications yet. Transfers, items, points, conversions, achievements, rewards and announcements will appear here.</p>';return;}list.innerHTML=ftNotificationCache.map(n=>`<div class="ft-row" style="display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start"><div style="min-width:0"><strong>${ftEsc(n.title)}</strong>${n.read_at?'':' <span class="ft-pill">New</span>'}<div>${ftEsc(n.message)}</div><small class="ft-muted">${new Date(n.created_at).toLocaleString()} · ${ftEsc(n.notification_type)}</small></div><div class="ft-actions">${n.read_at?'':`<button class="btn btn-sm" onclick="ftMarkNotificationRead('${n.id}')">Mark read</button>`}<button class="btn btn-sm btn-danger" onclick="ftArchiveNotification('${n.id}')">Archive</button></div></div>`).join('');}
+        function ftRenderNotifications(){const list=document.getElementById('ftNotificationsList'),badge=document.getElementById('ftNotificationUnreadCount');if(!list||!badge)return;const unread=ftNotificationCache.filter(n=>!n.read_at).length;badge.textContent=unread+' unread';if(!ftNotificationCache.length){list.innerHTML='<p class="ft-muted">No notifications yet. Transfers, items, points, conversions, achievements, rewards and announcements will appear here.</p>';return;}list.innerHTML=ftNotificationCache.map(n=>`<div class="ft-row" style="display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start"><div style="min-width:0"><strong>${ftEsc(n.title)}</strong>${n.read_at?'':' <span class="ft-pill">New</span>'}<div>${ftEsc(n.message)}</div><small class="ft-muted">${new Date(n.created_at).toLocaleString()} · ${ftEsc(n.notification_type)}</small></div><div class="ft-actions">${n.read_at?'':`<button class="btn btn-sm" onclick="ftMarkNotificationRead(${jsStringArgument(n.id)})">Mark read</button>`}<button class="btn btn-sm btn-danger" onclick="ftArchiveNotification(${jsStringArgument(n.id)})">Archive</button></div></div>`).join('');}
         async function ftNotificationRequest(body){if(!supabaseClient?.auth?.getSession)throw new Error('Supabase Auth session is not available yet.');const {data:{session},error}=await supabaseClient.auth.getSession();if(error)throw error;if(!session?.access_token)throw new Error('Student account migration to Supabase Auth is not complete.');const response=await fetch(SUPABASE_URL+'/functions/v1/ft-notifications',{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Notification request failed.');return result;}
         async function ftLoadNotifications(showMessage=false){try{const result=await ftNotificationRequest(null);const next=Array.isArray(result.notifications)?result.notifications:[];await ftAnnounceNewNotifications(next);ftNotificationCache=next;ftRenderNotifications();}catch(e){const list=document.getElementById('ftNotificationsList');if(list)list.innerHTML=`<p class="ft-muted">${ftEsc(e.message||'Notifications unavailable.')}</p>`;const badge=document.getElementById('ftNotificationUnreadCount');if(badge)badge.textContent='— unread';if(showMessage)showAlert(e.message||'Could not load notifications.','warning');}}
         async function ftMarkNotificationRead(id){try{await ftNotificationRequest({action:'mark_read',id});await ftLoadNotifications(false);}catch(e){showAlert(e.message,'warning');}}
@@ -5529,7 +5545,7 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
  window.ftPauseMusic=function(){if(music)music.pause();};
  window.ftSetMusicVolume=function(v){const volume=Math.max(0,Math.min(1,Number(v)/100));if(music)music.volume=volume;putPrefs({volume:Number(v)});};
  window.ftMuteMusic=function(){if(!music)return;music.muted=!music.muted;const b=document.getElementById('ftMusicMuteBtn');if(b)b.textContent=music.muted?'Unmute':'Mute';};
- window.ftPopulateSpeechVoices=function(){const select=document.getElementById('ftSpeechVoice');if(!select||!window.speechSynthesis)return;const load=()=>{const selected=getPrefs().voiceName||'';select.innerHTML='<option value="">Default device voice</option>'+speechSynthesis.getVoices().map(v=>`<option value="${String(v.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${String(v.name).replace(/</g,'&lt;')}</option>`).join('');select.value=selected;};load();speechSynthesis.onvoiceschanged=load;};
+ window.ftPopulateSpeechVoices=function(){const select=document.getElementById('ftSpeechVoice');if(!select||!window.speechSynthesis)return;const load=()=>{const selected=getPrefs().voiceName||'';select.innerHTML='<option value="">Default device voice</option>'+speechSynthesis.getVoices().map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)}</option>`).join('');select.value=selected;};load();speechSynthesis.onvoiceschanged=load;};
  window.ftPlayLoginGreeting=function(){
   const prefs=getPrefs();if(prefs.loginGreetingEnabled===false)return;
   const custom=voiceMap.login||null;
