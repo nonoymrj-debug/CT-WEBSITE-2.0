@@ -215,3 +215,22 @@ test('malicious account and shop values render as inert text and never become ex
   assert.match(elements.modalStudentBody.innerHTML, /&lt;img/);
   assert.doesNotMatch(elements.modalStudentBody.innerHTML, /<img src="javascript:/i);
 });
+
+test('Arcade exposes only Code Snake and Code Runner with separate leaderboards', () => {
+  const arcadeMarkup = sourceBetween('<div class="tab-content hidden" id="creaTechArcadeTab">', '<div class="tab-content hidden" id="feedbackTab">');
+  assert.equal((arcadeMarkup.match(/data-ft-new-game=/g) || []).length, 2);
+  assert.match(arcadeMarkup, /data-ft-new-game="snakeRobot"[^>]*>Code Snake/);
+  assert.match(arcadeMarkup, /data-ft-new-game="codeDino"[^>]*>Code Runner/);
+  assert.match(arcadeMarkup, /id="ftArcadeSnakeBoard"/);
+  assert.match(arcadeMarkup, /id="ftArcadeDinoBoard"/);
+  assert.doesNotMatch(arcadeMarkup, /data-ft-game=/);
+  assert.doesNotMatch(arcadeMarkup, /ftArcadeGameBoardSelect/);
+
+  const legacyScript = pageSource.match(/<script id="ftCreaTechArcadeScript"[^>]*>/)?.[0] || '';
+  assert.match(legacyScript, /type="application\/legacy-javascript"/);
+  assert.match(pageSource, /function randomCode\(\)/);
+  assert.match(pageSource, /function spawnDinoObstacle\(\)/);
+  assert.match(pageSource, /Math\.random\(\)/);
+  assert.match(pageSource, /submitScore\('snakeRobot'/);
+  assert.match(pageSource, /submitScore\('codeDino'/);
+});

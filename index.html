@@ -1283,13 +1283,11 @@ body.ft-app-authenticated #ftFeedbackFloatingButton{display:block}
 <div class="ft-arcade-total">Game Points: <strong id="ftArcadeGamePoints">0</strong></div>
 </div>
 <div aria-label="CreaTech games" class="ft-arcade-game-tabs" role="tablist">
-<button class="ft-arcade-game-tab active" data-ft-game="builder" type="button">Code Builder</button>
-<button class="ft-arcade-game-tab" data-ft-game="bug" type="button">Bug Hunter</button>
-<button class="ft-arcade-game-tab" data-ft-game="syntax" type="button">Syntax Sprint</button>
-<button class="ft-arcade-game-tab" data-ft-game="aiQuiz" type="button">AI or NOT?</button>
+<button class="ft-arcade-game-tab active" data-ft-new-game="snakeRobot" type="button">Code Snake</button>
+<button class="ft-arcade-game-tab" data-ft-new-game="codeDino" type="button">Code Runner</button>
 </div>
 <div aria-live="polite" class="ft-arcade-workspace" id="ftArcadeWorkspace"></div>
-<div class="ft-arcade-leaderboards" id="ftArcadeLeaderboards"><div class="ft-arcade-card"><div class="ft-arcade-leaderboard-head"><div><span class="ft-arcade-tag">CreaTech Hall of Fame</span><h3>Leaderboards</h3><p class="ft-arcade-muted">Individual game rankings and the overall Top Gamer, calculated from each game's best-score percentage.</p></div><button class="ft-arcade-btn secondary" id="ftArcadeRefreshBoards" type="button">Refresh</button></div><div class="ft-arcade-leaderboard-grid"><section class="ft-arcade-board"><h4>🏆 Overall Top Gamer</h4><div aria-live="polite" id="ftArcadeOverallBoard"><p class="ft-arcade-muted">Loading overall leaderboard…</p></div></section><section class="ft-arcade-board"><div class="ft-arcade-game-select"><h4>🎮 Game Leaderboard</h4><select aria-label="Choose game leaderboard" id="ftArcadeGameBoardSelect"><option value="builder">Code Builder</option><option value="bug">Bug Hunter</option><option value="syntax">Syntax Sprint</option><option value="aiQuiz">AI or NOT?</option></select></div><div aria-live="polite" id="ftArcadeGameBoard"><p class="ft-arcade-muted">Loading game leaderboard…</p></div></section></div><p class="ft-arcade-note" id="ftArcadeBoardStatus">Leaderboard scores appear after eligible students submit a completed game session.</p>
+<div class="ft-arcade-leaderboards" id="ftArcadeLeaderboards"><div class="ft-arcade-card"><div class="ft-arcade-leaderboard-head"><div><span class="ft-arcade-tag">CreaTech Hall of Fame</span><h3>Two game leaderboards</h3><p class="ft-arcade-muted">Each game has its own ranking. Scores are submitted through the existing server validation path.</p></div><button class="ft-arcade-btn secondary" id="ftArcadeNewRefreshBoards" type="button">Refresh</button></div><div class="ft-arcade-leaderboard-grid"><section class="ft-arcade-board"><h4>🐍 Code Snake rankings</h4><div aria-live="polite" id="ftArcadeSnakeBoard"><p class="ft-arcade-muted">Loading Code Snake leaderboard…</p></div></section><section class="ft-arcade-board"><h4>🤖 Code Runner rankings</h4><div aria-live="polite" id="ftArcadeDinoBoard"><p class="ft-arcade-muted">Loading Code Runner leaderboard…</p></div></section></div><p class="ft-arcade-note" id="ftArcadeNewBoardStatus">Leaderboards appear after an eligible student completes a run.</p>
 </div></div>
 <p class="ft-arcade-note">Game Points are saved to your Faraday Tech account. Convert them into FARADS at the rate shown in your wallet. Arcade results should still be server-validated before competitive rewards are treated as tamper-proof.</p>
 </div>
@@ -4899,7 +4897,32 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
  </div>
 </div>
 <script>document.addEventListener('DOMContentLoaded',()=>{if(!navigator.onLine)setFaradayConnectionState('offline');else setFaradayConnectionState('connecting')});</script>
-<script id="ftCreaTechArcadeScript">
+<style id="ftArcadeNewGamesStyles">
+#creaTechArcadeTab .ft-new-game-shell{display:grid;gap:1rem}
+#creaTechArcadeTab .ft-new-game-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+#creaTechArcadeTab .ft-new-game-stat{display:flex;gap:.5rem;flex-wrap:wrap}
+#creaTechArcadeTab .ft-new-game-stat span{padding:.35rem .6rem;border:1px solid var(--border);border-radius:999px;background:var(--bg-primary);font-size:.78rem;font-weight:800}
+#creaTechArcadeTab .ft-new-game-board{position:relative;margin:0 auto;display:grid;gap:4px;max-width:440px;padding:.7rem;border:1px solid #a8bff3;border-radius:18px;background:linear-gradient(145deg,#eef5ff,#f9fbff);box-shadow:inset 0 0 30px rgba(91,141,239,.12)}
+#creaTechArcadeTab .ft-snake-grid{grid-template-columns:repeat(12,minmax(22px,1fr));width:min(100%,440px);aspect-ratio:1}
+#creaTechArcadeTab .ft-snake-cell{position:relative;min-width:0;border-radius:5px;background:#e6eef9;border:1px solid #d8e4f4}
+#creaTechArcadeTab .ft-snake-cell.code{display:grid;place-items:center;background:#fff1c9;border-color:#ffc857;color:#7a5b12;font-size:clamp(.45rem,1.5vw,.7rem);font-weight:900}
+#creaTechArcadeTab .ft-snake-cell.snake{background:linear-gradient(135deg,#65cdaa,#318f78);border-color:#23745f;box-shadow:0 2px 5px rgba(35,116,95,.22)}
+#creaTechArcadeTab .ft-snake-cell.snake:after{content:'·';position:absolute;inset:0;display:grid;place-items:center;color:#edfff7;font-size:1.2rem;font-weight:900}
+#creaTechArcadeTab .ft-snake-cell.snake.head:after{content:'▸';font-size:.75rem}
+#creaTechArcadeTab .ft-new-controls{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+#creaTechArcadeTab .ft-new-controls .ft-arcade-btn{min-width:52px;min-height:44px}
+#creaTechArcadeTab .ft-runner-track{position:relative;overflow:hidden;min-height:220px;border:1px solid #a8bff3;border-radius:18px;background:linear-gradient(180deg,#eaf3ff 0 70%,#d9e8f5 70%);isolation:isolate}
+#creaTechArcadeTab .ft-runner-track:before{content:'';position:absolute;inset:auto 0 25%;height:1px;background:#9cb6cf;box-shadow:0 12px #c3d5e5,0 25px #b5cce0;z-index:-1}
+#creaTechArcadeTab .ft-runner-robot{position:absolute;left:12%;bottom:24%;width:54px;height:54px;display:grid;place-items:center;border:3px solid #456bc0;border-radius:15px;background:linear-gradient(145deg,#ffc857,#ff9d5d);color:#70480b;font-size:1.7rem;box-shadow:0 7px 0 rgba(69,107,192,.16);transition:bottom .18s ease}
+#creaTechArcadeTab .ft-runner-obstacle{position:absolute;bottom:24%;width:42px;min-height:42px;display:grid;place-items:center;padding:.25rem;border:2px solid #7353b7;border-radius:8px;background:#f1ebff;color:#51368a;font:800 .63rem/1 ui-monospace,monospace;animation:ftCodeObstacleMove linear forwards}
+#creaTechArcadeTab .ft-runner-obstacle.tall{min-height:70px;border-radius:20px 20px 7px 7px}
+#creaTechArcadeTab .ft-runner-obstacle.wide{width:72px;border-radius:6px;transform:skewX(-12deg)}
+#creaTechArcadeTab .ft-runner-obstacle.low{min-height:30px;border-radius:50%}
+#creaTechArcadeTab .ft-runner-instructions{margin:0;color:var(--text-muted);font-size:.82rem;line-height:1.5}
+@keyframes ftCodeObstacleMove{from{transform:translateX(0)}to{transform:translateX(-520px)}}
+@media(prefers-reduced-motion:reduce){#creaTechArcadeTab .ft-runner-obstacle{animation-duration:.01ms!important}}
+</style>
+<script id="ftCreaTechArcadeScript" type="application/legacy-javascript">
 (() => {
   'use strict';
   const root = document.getElementById('creaTechArcadeTab');
@@ -5669,6 +5692,48 @@ await saveAllData(); populateDirectory(); populateTransferDropdown(); populateAd
     wrappedLogout.__ftVoiceWrapped=true;
     window.logout=wrappedLogout;
   }
+})();
+</script>
+<script id="ftArcadeReplacementGames">
+(() => {
+  'use strict';
+  const root=document.getElementById('creaTechArcadeTab');
+  const workspace=document.getElementById('ftArcadeWorkspace');
+  if(!root||!workspace)return;
+  const games={snakeRobot:'Code Snake',codeDino:'Code Runner'};
+  const codeTokens=['{ }','if()','for()','==','++',';','&&','int','cout','while()','[ ]','=>'];
+  let active='snakeRobot';
+  let snakeTimer=null;
+  let dinoTimer=null;
+  let dinoFrame=null;
+  const snake={body:[{r:6,c:4},{r:6,c:3},{r:6,c:2}],dir:{r:0,c:1},queued:{r:0,c:1},code:{r:3,c:8},score:0,grow:0,running:false,over:false};
+  const dino={score:0,running:false,over:false,jumping:false,startedAt:0,lastTick:0,obstacles:[],nextSpawn:0,speed:5};
+  function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function setPoints(){const el=document.getElementById('ftArcadeGamePoints');if(el&&typeof currentUser!=='undefined'&&currentUser)el.textContent=Number(currentUser.gamePoints||0).toLocaleString();}
+  function award(points){if(typeof window.ftAddGamePoints==='function')window.ftAddGamePoints(points);setPoints();}
+  function randomCode(){let cell;do{cell={r:Math.floor(Math.random()*12),c:Math.floor(Math.random()*12)}}while(snake.body.some(p=>p.r===cell.r&&p.c===cell.c));snake.code=cell;}
+  function resetSnake(){clearInterval(snakeTimer);snake.body=[{r:6,c:4},{r:6,c:3},{r:6,c:2}];snake.dir={r:0,c:1};snake.queued={r:0,c:1};snake.score=0;snake.grow=0;snake.running=false;snake.over=false;randomCode();render();}
+  function snakeBoard(){let html='';for(let r=0;r<12;r++)for(let c=0;c<12;c++){const bodyIndex=snake.body.findIndex(p=>p.r===r&&p.c===c);const code=snake.code.r===r&&snake.code.c===c;const cls=bodyIndex===0?'snake head':bodyIndex>=0?'snake':code?'code':'';html+=`<div class="ft-snake-cell ${cls}" aria-label="${code?'code to eat':bodyIndex>=0?'robot snake':'empty'}">${code?esc(codeTokens[(snake.score+ r+c)%codeTokens.length]):''}</div>`}return html;}
+  function startSnake(){if(snake.over)resetSnake();snake.running=true;clearInterval(snakeTimer);snakeTimer=setInterval(stepSnake,155);render();}
+  function endSnake(){snake.running=false;snake.over=true;clearInterval(snakeTimer);award(Math.min(50,snake.score));submitScore('snakeRobot',snake.score,50,snake.score);render();}
+  function stepSnake(){if(!snake.running)return;snake.dir=snake.queued;const head=snake.body[0],next={r:head.r+snake.dir.r,c:head.c+snake.dir.c};if(next.r<0||next.r>=12||next.c<0||next.c>=12||snake.body.some(p=>p.r===next.r&&p.c===next.c)){endSnake();return}snake.body.unshift(next);if(next.r===snake.code.r&&next.c===snake.code.c){snake.score++;snake.grow++;award(1);randomCode()}if(snake.grow>0)snake.grow--;else snake.body.pop();renderSnakeOnly();}
+  function renderSnakeOnly(){const board=workspace.querySelector('.ft-snake-grid');if(board)board.innerHTML=snakeBoard();const score=workspace.querySelector('[data-new-score]');if(score)score.textContent=snake.score;}
+  function resetDino(){clearInterval(dinoTimer);cancelAnimationFrame(dinoFrame);dino.score=0;dino.running=false;dino.over=false;dino.jumping=false;dino.startedAt=0;dino.lastTick=0;dino.obstacles=[];dino.nextSpawn=0;dino.speed=5;render();}
+  function startDino(){if(dino.over)resetDino();dino.running=true;dino.startedAt=performance.now();dino.lastTick=performance.now();dino.nextSpawn=700;cancelAnimationFrame(dinoFrame);dinoFrame=requestAnimationFrame(stepDino);render();}
+  function jumpDino(){if(!dino.running)return;dino.jumping=true;clearTimeout(dino.jumpTimer);dino.jumpTimer=setTimeout(()=>{dino.jumping=false;},560);const robot=workspace.querySelector('.ft-runner-robot');if(robot)robot.style.bottom='49%';setTimeout(()=>{if(robot&&!dino.jumping)robot.style.bottom='24%';},590);}
+  function spawnDinoObstacle(){const type=['','tall','wide','low'][Math.floor(Math.random()*4)];const token=codeTokens[Math.floor(Math.random()*codeTokens.length)];const node=document.createElement('div');node.className=`ft-runner-obstacle ${type}`;node.textContent=token;node.dataset.x='100';workspace.querySelector('.ft-runner-track')?.appendChild(node);dino.obstacles.push({node,x:100,w:type==='wide'?11:7,h:type==='tall'?28:12});}
+  function endDino(){dino.running=false;dino.over=true;cancelAnimationFrame(dinoFrame);award(Math.min(50,Math.floor(dino.score/10)));submitScore('codeDino',Math.min(50,Math.floor(dino.score/10)),50,Math.floor(dino.score/10));render();}
+  function stepDino(now){if(!dino.running)return;const elapsed=now-dino.lastTick;dino.lastTick=now;dino.score+=elapsed/100;dino.nextSpawn-=elapsed;dino.speed=Math.min(11,5+(now-dino.startedAt)/22000);if(dino.nextSpawn<=0){spawnDinoObstacle();dino.nextSpawn=850+Math.random()*850}const robotLeft=12,robotRight=25;for(const obstacle of dino.obstacles){obstacle.x-=dino.speed*(elapsed/1000)*8;obstacle.node.style.left=`${obstacle.x}%`;if(obstacle.x<robotRight&&obstacle.x+obstacle.w>robotLeft&&!dino.jumping){endDino();return}}dino.obstacles=dino.obstacles.filter(o=>{if(o.x<-15){o.node.remove();return false}return true});const score=workspace.querySelector('[data-new-score]');if(score)score.textContent=Math.floor(dino.score);dinoFrame=requestAnimationFrame(stepDino);}
+  function runnerMarkup(){return `<div class="ft-runner-track" aria-label="Code Runner track"><div class="ft-runner-robot" aria-label="Robot runner">🤖</div></div>`}
+  function gameMarkup(){const isSnake=active==='snakeRobot',over=isSnake?snake.over:dino.over,running=isSnake?snake.running:dino.running,score=isSnake?snake.score:Math.floor(dino.score);return `<div class="ft-new-game-shell"><div class="ft-new-game-head"><div><span class="ft-arcade-tag">${isSnake?'SNAKE ROBOT':'DINO ROBOT'}</span><h3>${isSnake?'Code Snake':'Code Runner'}</h3><p class="ft-new-game-instructions">${isSnake?'Guide the robot snake into glowing code blocks. Each token makes the chain longer.':'Jump the robot over randomized code chunks. Every shape and token is generated for the run.'}</p></div><div class="ft-new-game-stat"><span>Score: <b data-new-score>${score}</b></span><span>${isSnake?'Eat code':'Avoid code'}</span></div></div>${isSnake?`<div class="ft-new-game-board ft-snake-grid" tabindex="0" aria-label="Code Snake game board">${snakeBoard()}</div><p class="ft-new-game-instructions">Arrow keys or WASD steer the robot snake. Do not reverse into yourself.</p><div class="ft-new-controls"><button class="ft-arcade-btn" data-new-action="snake-start">${running?'Restart run':'Start run'}</button><button class="ft-arcade-btn secondary" data-new-action="snake-dir" data-dir="up">↑</button><button class="ft-arcade-btn secondary" data-new-action="snake-dir" data-dir="left">←</button><button class="ft-arcade-btn secondary" data-new-action="snake-dir" data-dir="down">↓</button><button class="ft-arcade-btn secondary" data-new-action="snake-dir" data-dir="right">→</button></div>`:`${runnerMarkup()}<p class="ft-new-game-instructions">Press Space, Enter, or Jump. The obstacle stream accelerates as your score rises.</p><div class="ft-new-controls"><button class="ft-arcade-btn" data-new-action="dino-start">${running?'Restart run':'Start run'}</button><button class="ft-arcade-btn secondary" data-new-action="dino-jump">Jump / Space</button></div>`}${over?`<div class="ft-arcade-feedback good">Run complete. Your score is ready for the ${isSnake?'Code Snake':'Code Runner'} leaderboard.</div>`:''}</div>`}
+  function render(){root.querySelectorAll('[data-ft-new-game]').forEach(btn=>btn.classList.toggle('active',btn.dataset.ftNewGame===active));workspace.innerHTML=gameMarkup();setPoints();}
+  async function submitScore(gameId,score,max,source){try{if(!supabaseClient?.auth?.getSession)throw new Error('Sign in to submit leaderboard results.');const {data:{session},error}=await supabaseClient.auth.getSession();if(error)throw error;if(!session?.access_token)throw new Error('Complete secure account linking before submitting scores.');const response=await fetch(SUPABASE_URL+'/functions/v1/ft-arcade-submit',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,source_score:Number(source)||0,source_max:Number(max)||1,run_id:window.crypto?.randomUUID?crypto.randomUUID():String(Date.now())})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Leaderboard submission failed.');await loadNewArcadeLeaderboards();}catch(error){const status=document.getElementById('ftArcadeNewBoardStatus');if(status)status.textContent=String(error?.message||'Leaderboard submission unavailable.');}}
+  function renderBoard(rows){if(!rows.length)return '<p class="ft-arcade-muted">No submitted scores yet.</p>';return rows.slice(0,10).map((row,i)=>`<div class="ft-arcade-rank-row"><span class="ft-arcade-rank">#${row.leaderboard_rank||i+1}</span><div><div class="ft-arcade-rank-name">${esc(row.display_name||'Student')}</div><div class="ft-arcade-rank-meta">${Number(row.attempts||0)} attempts</div></div><div class="ft-arcade-rank-score">${row.best_score} / ${row.max_score}</div></div>`).join('')}
+  async function loadNewArcadeLeaderboards(){const snakeBoard=document.getElementById('ftArcadeSnakeBoard'),dinoBoard=document.getElementById('ftArcadeDinoBoard'),status=document.getElementById('ftArcadeNewBoardStatus');if(!snakeBoard||!dinoBoard||!supabaseClient)return;try{const result=await supabaseClient.rpc('arcade_get_leaderboard');if(result.error)throw result.error;const rows=Array.isArray(result.data)?result.data:[];snakeBoard.innerHTML=renderBoard(rows.filter(row=>row.game_id==='snakeRobot'));dinoBoard.innerHTML=renderBoard(rows.filter(row=>row.game_id==='codeDino'));if(status)status.textContent=rows.length?'Rankings loaded from Supabase.':'No submitted runs have been recorded yet.';}catch(error){snakeBoard.innerHTML='<p class="ft-arcade-muted">Leaderboard temporarily unavailable.</p>';dinoBoard.innerHTML='<p class="ft-arcade-muted">Leaderboard temporarily unavailable.</p>';if(status)status.textContent='The new game IDs need to be registered in the Arcade game registry before server scores can be accepted.';}}
+  root.addEventListener('click',event=>{const gameButton=event.target.closest('[data-ft-new-game]');if(gameButton){active=gameButton.dataset.ftNewGame;clearInterval(snakeTimer);cancelAnimationFrame(dinoFrame);resetSnake();resetDino();return}const button=event.target.closest('[data-new-action]');if(!button)return;const action=button.dataset.newAction;if(action==='snake-start')startSnake();else if(action==='snake-dir'){const dirs={up:{r:-1,c:0},down:{r:1,c:0},left:{r:0,c:-1},right:{r:0,c:1}};const next=dirs[button.dataset.dir];if(next&&!(next.r===-snake.dir.r&&next.c===-snake.dir.c))snake.queued=next;renderSnakeOnly()}else if(action==='dino-start')startDino();else if(action==='dino-jump')jumpDino()});
+  document.addEventListener('keydown',event=>{if(!root.closest('body')||document.activeElement?.matches('input,textarea,select'))return;if(active==='snakeRobot'){const keys={ArrowUp:{r:-1,c:0},w:{r:-1,c:0},ArrowDown:{r:1,c:0},s:{r:1,c:0},ArrowLeft:{r:0,c:-1},a:{r:0,c:-1},ArrowRight:{r:0,c:1},d:{r:0,c:1}};const next=keys[event.key];if(next){event.preventDefault();if(!(next.r===-snake.dir.r&&next.c===-snake.dir.c))snake.queued=next;}}else if((event.code==='Space'||event.key==='Enter')&&dino.running){event.preventDefault();jumpDino()}});
+  document.getElementById('ftArcadeNewRefreshBoards')?.addEventListener('click',loadNewArcadeLeaderboards);
+  render();loadNewArcadeLeaderboards();
 })();
 </script>
 </body>
